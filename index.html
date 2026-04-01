@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Card — Component Test</title>
+    <link href="https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/css/materialdesignicons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            flex-direction: column;
+            align-items: stretch;
+            padding: 0;
+            min-height: 100vh;
+            justify-content: flex-start;
+        }
+
+        .test-nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--card-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            flex-wrap: wrap;
+            padding: 8px 16px;
+            gap: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .test-btn {
+            background: var(--bg-body);
+            border: 1px solid var(--border-color);
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            color: var(--text-sub);
+            transition: all 0.15s;
+            font-family: inherit;
+        }
+        .test-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .test-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+        .test-main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+        }
+
+        .test-view {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+        .test-view[hidden] { display: none !important; }
+
+        /* ── Resizable wrapper ── */
+        .iso-resizable {
+            resize: both;
+            overflow: hidden;
+            border: 1px dashed var(--border-color);
+            border-radius: var(--radius-sm);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-width: 180px;
+            min-height: 180px;
+            max-width: 620px;
+            max-height: 620px;
+            width: 324px;
+            height: 324px;
+            padding: 12px;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+        }
+        .iso-resizable:hover { border-color: var(--primary); }
+
+        /* ── Ruler controls ── */
+        .iso-ruler-box {
+            display: flex;
+            gap: 6px;
+        }
+        .iso-ruler-btn {
+            background: var(--bg-body);
+            border: 1px solid var(--border-color);
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            cursor: pointer;
+            color: var(--text-sub);
+            transition: all 0.15s;
+            font-family: inherit;
+        }
+        .iso-ruler-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .iso-ruler-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+        /* ── Fixed wrap ── */
+        .iso-wrap {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 320px;
+        }
+        .iso-wrap.wide { width: 420px; }
+
+        .iso-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-sub);
+            font-weight: 600;
+        }
+
+        .iso-notice {
+            color: var(--text-sub);
+            font-size: 0.85rem;
+            text-align: center;
+            padding: 40px 20px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="test-nav">
+        <button class="test-btn active" data-view="full-card">Full Card</button>
+        <button class="test-btn" data-view="wheel-tri">Triangle</button>
+        <button class="test-btn" data-view="wheel-sq">Square</button>
+        <button class="test-btn" data-view="wheel-circ">Circle</button>
+        <button class="test-btn" data-view="wheel-harmony">Circle + Harmony</button>
+        <button class="test-btn" data-view="sliders">Sliders</button>
+        <button class="test-btn" data-view="preview">Preview</button>
+        <button class="test-btn" data-view="plate">Plate</button>
+    </nav>
+
+    <main class="test-main">
+
+        <!-- Full Card -->
+        <section id="view-full-card" class="test-view">
+            <div id="mount-full-card"></div>
+        </section>
+
+        <!-- Triangle Wheel -->
+        <section id="view-wheel-tri" class="test-view" hidden>
+            <span class="iso-label">Triangle Wheel</span>
+            <div class="iso-resizable" id="resize-tri">
+                <div id="iso-wheel-tri"></div>
+            </div>
+        </section>
+
+        <!-- Square Wheel -->
+        <section id="view-wheel-sq" class="test-view" hidden>
+            <span class="iso-label">Square Wheel</span>
+            <div class="iso-resizable" id="resize-sq">
+                <div id="iso-wheel-sq"></div>
+            </div>
+        </section>
+
+        <!-- Circle Wheel -->
+        <section id="view-wheel-circ" class="test-view" hidden>
+            <span class="iso-label">Circle Wheel</span>
+            <div class="iso-resizable" id="resize-circ">
+                <div id="iso-wheel-circ"></div>
+            </div>
+        </section>
+
+        <!-- Circle Wheel + Harmony -->
+        <section id="view-wheel-harmony" class="test-view" hidden>
+            <span class="iso-label">Circle Wheel — Harmony Mode</span>
+            <div class="iso-resizable" id="resize-harmony">
+                <div id="iso-wheel-harmony"></div>
+            </div>
+            <div class="iso-ruler-box">
+                <button class="iso-ruler-btn active" id="btn-ruler-off">Off</button>
+                <button class="iso-ruler-btn" id="btn-ruler-lines">Lines</button>
+                <button class="iso-ruler-btn" id="btn-ruler-dots">Dots</button>
+            </div>
+        </section>
+
+        <!-- Sliders -->
+        <section id="view-sliders" class="test-view" hidden>
+            <div class="iso-wrap">
+                <span class="iso-label">Color Sliders</span>
+                <div id="iso-sliders"></div>
+            </div>
+        </section>
+
+        <!-- Preview -->
+        <section id="view-preview" class="test-view" hidden>
+            <div class="iso-wrap">
+                <span class="iso-label">Color Preview</span>
+                <div id="iso-preview"></div>
+            </div>
+        </section>
+
+        <!-- Plate -->
+        <section id="view-plate" class="test-view" hidden>
+            <div class="iso-wrap wide">
+                <span class="iso-label">Plate System</span>
+                <div id="iso-plate"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <script type="module">
+        import HSLAColor from './js/utils/HSLAColor.js';
+        import ColorWheel from './js/components/ColorWheel.js';
+        import ColorSliders from './js/components/ColorSliders.js';
+        import PlateSystem from './js/components/PlateSystem.js';
+
+        /* Optional components – graceful fallback if missing */
+        let ColorCard = null;
+        let ColorPreviewBox = null;
+        try { ({ default: ColorCard } = await import('./js/components/ColorCard.js')); } catch (_) {}
+        try { ({ default: ColorPreviewBox } = await import('./js/components/ColorPreviewBox.js')); } catch (_) {}
+
+        /* ── Resize helpers ───────────────────────────────── */
+        /* Wheels are never destroyed on resize – only their
+           internal dimensions and element positions are updated,
+           so all state (color, harmony thumbs, ruler) is preserved. */
+
+        const MIN_WHEEL = 150;
+        const MAX_WHEEL = 580;
+
+        function getWheelSize(wrapper) {
+            const s = getComputedStyle(wrapper);
+            const pw = parseFloat(s.paddingLeft) + parseFloat(s.paddingRight);
+            const ph = parseFloat(s.paddingTop) + parseFloat(s.paddingBottom);
+            return Math.max(MIN_WHEEL, Math.min(MAX_WHEEL,
+                Math.min(wrapper.clientWidth - pw, wrapper.clientHeight - ph)));
+        }
+
+        /** Resize a CWBase-based wheel (Triangle / Square) */
+        function resizeBaseWheel(w, newSize) {
+            w.size = newSize;
+            w.container.style.width = newSize + 'px';
+            w.container.style.height = newSize + 'px';
+
+            // Hue ring position & size
+            const hr = w.container.querySelector('.cw-hue-ring');
+            if (hr) {
+                const c = w.getCenter(), or = w.getOuterRadius();
+                hr.style.top  = (c - or) + 'px';
+                hr.style.left = (c - or) + 'px';
+                hr.style.width  = (or * 2) + 'px';
+                hr.style.height = (or * 2) + 'px';
+            }
+
+            // Inner mask size
+            const mask = w.container.querySelector('.cw-hue-inner-mask');
+            if (mask) {
+                const ir = w.getInnerRadius();
+                mask.style.width  = (ir * 2) + 'px';
+                mask.style.height = (ir * 2) + 'px';
+            }
+
+            // Square layer position & size (only for CWSquare)
+            const sq = w.container.querySelector('.cw-square-layer');
+            if (sq) {
+                const c = w.getCenter(), half = w.getInnerRadius() * 0.7;
+                sq.style.top    = (c - half) + 'px';
+                sq.style.left   = (c - half) + 'px';
+                sq.style.width  = (half * 2) + 'px';
+                sq.style.height = (half * 2) + 'px';
+            }
+
+            w.updateVisuals();
+        }
+
+        /** Resize a CW-Circle wheel (plain or harmony) */
+        function resizeCircleWheel(w, newSize) {
+            const oldSize = w.size;
+            const scale = newSize / oldSize;
+
+            w.size = newSize;
+            w.container.style.width  = newSize + 'px';
+            w.container.style.height = newSize + 'px';
+
+            // Circle layer position & size
+            const cl = w.dom.circleDiv;
+            if (cl) {
+                const c = w.getCenter(), r = w.getOuterRadius() * 0.9;
+                cl.style.top    = (c - r) + 'px';
+                cl.style.left   = (c - r) + 'px';
+                cl.style.width  = (r * 2) + 'px';
+                cl.style.height = (r * 2) + 'px';
+            }
+
+            // SVG overlays
+            ['rulerSvg', 'wheelLines'].forEach(k => {
+                const svg = w.dom[k];
+                if (svg) {
+                    svg.setAttribute('width',  newSize);
+                    svg.setAttribute('height', newSize);
+                    svg.setAttribute('viewBox', `0 0 ${newSize} ${newSize}`);
+                }
+            });
+
+            // Scale harmony thumb positions proportionally
+            if (w.harmonyMode) {
+                w.harmonyThumbs.forEach(t => { t.x *= scale; t.y *= scale; });
+            }
+
+            w.updateVisuals();
+
+            // Re-render ruler grid so lines/dots match new radius
+            if (w.harmonyMode && typeof w.renderRuler === 'function') {
+                w.renderRuler();
+            }
+        }
+
+        /** Attach a ResizeObserver that live-resizes the wheel inside a wrapper */
+        function observeResize(wrapper, facade, isCircle) {
+            const ro = new ResizeObserver(() => {
+                const inner = facade._wheel;
+                if (!inner) return;
+                const ns = getWheelSize(wrapper);
+                if (Math.round(inner.size) === Math.round(ns)) return;
+                isCircle ? resizeCircleWheel(inner, ns) : resizeBaseWheel(inner, ns);
+            });
+            ro.observe(wrapper);
+        }
+
+        /* ── Full Card ────────────────────────────────────── */
+
+        if (ColorCard) {
+            new ColorCard('mount-full-card');
+        } else {
+            document.getElementById('mount-full-card').innerHTML =
+                '<p class="iso-notice">ColorCard.js not found.<br>Place it in js/components/ to enable this view.</p>';
+        }
+
+        /* ── Triangle Wheel ───────────────────────────────── */
+
+        const wTri = new ColorWheel('iso-wheel-tri', {
+            mode: 'WheelTriangle', size: 300,
+            value: new HSLAColor(0, 100, 50, 1)
+        });
+        observeResize(document.getElementById('resize-tri'), wTri, false);
+
+        /* ── Square Wheel ─────────────────────────────────── */
+
+        const wSq = new ColorWheel('iso-wheel-sq', {
+            mode: 'WheelSquare', size: 300,
+            value: new HSLAColor(180, 80, 45, 1)
+        });
+        observeResize(document.getElementById('resize-sq'), wSq, false);
+
+        /* ── Circle Wheel ─────────────────────────────────── */
+
+        const wCirc = new ColorWheel('iso-wheel-circ', {
+            mode: 'Circle', size: 300,
+            value: new HSLAColor(270, 90, 55, 1)
+        });
+        observeResize(document.getElementById('resize-circ'), wCirc, true);
+
+        /* ── Circle Wheel + Harmony ───────────────────────── */
+
+        const wHarm = new ColorWheel('iso-wheel-harmony', {
+            mode: 'Circle', size: 300,
+            value: new HSLAColor(15, 85, 48, 1)
+        });
+
+        // Activate harmony on the internal CW-Circle instance
+        const innerHarm = wHarm._wheel;
+        if (innerHarm && typeof innerHarm.activateHarmonyMode === 'function') {
+            innerHarm.activateHarmonyMode(new HSLAColor(15, 85, 48, 1));
+        }
+
+        observeResize(document.getElementById('resize-harmony'), wHarm, true);
+
+        // Ruler control buttons
+        const btnOff   = document.getElementById('btn-ruler-off');
+        const btnLines = document.getElementById('btn-ruler-lines');
+        const btnDots  = document.getElementById('btn-ruler-dots');
+
+        function syncRulerBtns() {
+            const st = wHarm.getRulerState();
+            btnOff.classList.toggle('active',   !st.enabled);
+            btnLines.classList.toggle('active',  st.enabled && st.mode === 'lines');
+            btnDots.classList.toggle('active',   st.enabled && st.mode === 'dots');
+        }
+
+        btnOff.addEventListener('click', () => {
+            const st = wHarm.getRulerState();
+            if (st.enabled) {
+                st.mode === 'lines' ? wHarm.toggleLinesMode() : wHarm.toggleDotsMode();
+            }
+            syncRulerBtns();
+        });
+
+        btnLines.addEventListener('click', () => {
+            const st = wHarm.getRulerState();
+            if (st.mode === 'dots') wHarm.toggleDotsMode();       // turn dots off first
+            if (!st.enabled || st.mode !== 'lines') wHarm.toggleLinesMode();
+            syncRulerBtns();
+        });
+
+        btnDots.addEventListener('click', () => {
+            const st = wHarm.getRulerState();
+            if (st.mode === 'lines') wHarm.toggleLinesMode();     // turn lines off first
+            if (!st.enabled || st.mode !== 'dots') wHarm.toggleDotsMode();
+            syncRulerBtns();
+        });
+
+        syncRulerBtns();
+
+        /* ── Sliders ──────────────────────────────────────── */
+
+        const sliderColor = new HSLAColor(45, 100, 50, 1);
+        const slidersOnly = new ColorSliders('iso-sliders', {
+            oninput(key, val) {
+                const prop = { hue: 'hue', sat: 'saturation', light: 'lightness', alpha: 'alpha' }[key];
+                sliderColor[prop] = prop === 'alpha' ? val / 100 : Number(val);
+                slidersOnly.updateBackgrounds(sliderColor);
+            }
+        });
+        slidersOnly.updateColor(sliderColor);
+
+        /* ── Preview ──────────────────────────────────────── */
+
+        if (ColorPreviewBox) {
+            new ColorPreviewBox('iso-preview', { value: new HSLAColor(0, 100, 50, 1) });
+        } else {
+            document.getElementById('iso-preview').innerHTML =
+                '<p class="iso-notice">ColorPreviewBox.js not found.<br>Place it in js/components/ to enable this view.</p>';
+        }
+
+        /* ── Plate ────────────────────────────────────────── */
+
+        new PlateSystem('iso-plate', { colorCard: null });
+
+        /* ── View switching ───────────────────────────────── */
+
+        document.querySelectorAll('.test-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.test-view').forEach(v => v.hidden = true);
+                document.getElementById('view-' + btn.dataset.view).hidden = false;
+                document.querySelectorAll('.test-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>
