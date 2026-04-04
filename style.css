@@ -298,15 +298,10 @@ input[type="range"]::-moz-range-track {
     justify-content: center;
     cursor: pointer;
     color: inherit;
-    transition: background 0.2s;
+    transition: background 0.2s, border-radius 0.15s;
 }
 .copy-btn:hover { background: rgba(255, 255, 255, 0.3); }
 .copy-btn .mdi { font-size: 14px; }
-
-.copy-btn.copy-success {
-    background: rgba(34, 197, 94, 0.6);
-    color: #fff;
-}
 
 /* --- Harmony Section --- */
 .harmony-section {
@@ -366,16 +361,35 @@ input[type="range"]::-moz-range-track {
     opacity: 0.8;
 }
 
-/* Text label style */
+/* Text label style - hex label in harmony preview */
 .color-label {
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 700;
     white-space: nowrap;
-    pointer-events: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: auto;
+    cursor: text;
     user-select: none;
-    padding: 0 2px;
+    padding: 0 3px;
     z-index: 2;
     color: var(--label-color);
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.harmony-hex-input {
+    background: transparent;
+    border: 1px solid var(--label-color);
+    color: inherit;
+    font-family: monospace;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 0 2px;
+    width: 60px;
+    text-align: center;
+    outline: none;
+    z-index: 5;
 }
 
 /* Harmony Settings Box */
@@ -506,11 +520,12 @@ input[type="range"]::-moz-range-track {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: border-color 0.15s;
+    transition: box-shadow 0.15s;
 }
 
-.plate-swatch:hover { border-color: var(--primary); }
-.plate-swatch.selected { border: 2px solid var(--primary); z-index: 2; }
+.plate-swatch:hover { box-shadow: inset 0 0 0 3px var(--swatch-hover, var(--primary)); }
+.plate-swatch:focus { box-shadow: inset 0 0 0 3px var(--swatch-focus, #f59e0b); outline: none; }
+.plate-swatch.selected { box-shadow: inset 0 0 0 3px var(--swatch-selected, #10b981); z-index: 2; }
 
 .plate-swatch.plate-add-btn {
     border: 1px dashed var(--border-color);
@@ -538,11 +553,12 @@ input[type="range"]::-moz-range-track {
 .plate-swatch.harmony-swatch {
     background: #e5e7eb;
     border: 1px solid rgba(0,0,0,0.08);
-    transition: border-color 0.15s;
+    transition: box-shadow 0.15s;
 }
 
-.plate-swatch.harmony-swatch:hover { border-color: var(--primary); }
-.plate-swatch.harmony-swatch.selected { border: 2px solid var(--primary); z-index: 2; }
+.plate-swatch.harmony-swatch:hover { box-shadow: inset 0 0 0 3px var(--swatch-hover, var(--primary)); }
+.plate-swatch.harmony-swatch:focus { box-shadow: inset 0 0 0 3px var(--swatch-focus, #f59e0b); outline: none; }
+.plate-swatch.harmony-swatch.selected { box-shadow: inset 0 0 0 3px var(--swatch-selected, #10b981); z-index: 2; }
 
 .plate-swatch.harmony-swatch .harmony-dots-grid {
     display: grid;

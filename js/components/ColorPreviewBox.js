@@ -100,16 +100,20 @@ export default class ColorPreviewBox {
     }
 
     async copyHex() {
+        const btn = this.dom.copyBtn;
+        const icon = btn.querySelector('span');
+        icon.className = 'mdi mdi-check';
+        btn.style.background = '#22c55e';
+        btn.style.borderRadius = '2px';
+        btn.style.color = '#fff';
+        setTimeout(() => {
+            icon.className = 'mdi mdi-content-copy';
+            btn.style.background = '';
+            btn.style.borderRadius = '';
+            btn.style.color = '';
+        }, 1500);
         try {
             await navigator.clipboard.writeText(this.color.toHex());
-            const icon = this.dom.copyBtn.querySelector('span');
-            const originalClass = icon.className;
-            icon.className = 'mdi mdi-check';
-            this.dom.copyBtn.classList.add('copy-success');
-            setTimeout(() => {
-                icon.className = originalClass;
-                this.dom.copyBtn.classList.remove('copy-success');
-            }, 1500);
             this.oncopy(this.color.toHex());
         } catch (err) {
             console.error('Copy failed:', err);

@@ -339,36 +339,98 @@ export default class ColorCard {
             const color = `hsla(${thumb.h}, ${thumb.s}%, ${thumb.l}%, ${alpha.toFixed(2)})`;
             box.style.backgroundColor = color;
 
-            if (thumb.isBase) {
-                box.classList.add('base-box');
-                const textColor = this.getContrastColor(thumb.h, thumb.s, thumb.l);
-                box.style.setProperty('--label-color', textColor);
+            const textColor = this.getContrastColor(thumb.h, thumb.s, thumb.l);
+            box.style.setProperty('--label-color', textColor);
 
-                if (harmonyData.rulerEnabled) {
-                    const label = document.createElement('span');
-                    label.className = 'color-label';
-                    label.textContent = `${thumb.h}° ${thumb.s}%`;
-                    box.appendChild(label);
-                }
+            // Always show hex label
+            const hslaColor = new HSLAColor(thumb.h, thumb.s, thumb.l, alpha);
+            const hex = hslaColor.toHex();
+
+            const label = document.createElement('span');
+            label.className = 'color-label';
+            label.textContent = hex;
+            if (textColor.includes('0,0,0')) {
+                label.style.textShadow = '0 1px 2px rgba(255,255,255,0.5)';
             } else {
-                if (harmonyData.rulerEnabled) {
-                    const label = document.createElement('span');
-                    label.className = 'color-label';
-                    label.textContent = `${thumb.h}° ${thumb.s}%`;
-
-                    const textColor = this.getContrastColor(thumb.h, thumb.s, thumb.l);
-                    label.style.color = textColor;
-
-                    if (textColor.includes('0,0,0')) {
-                        label.style.textShadow = '0 1px 2px rgba(255,255,255,0.5)';
-                    } else {
-                        label.style.textShadow = '0 1px 2px rgba(0,0,0,0.5)';
-                    }
-
-                    box.appendChild(label);
-                }
+                label.style.textShadow = '0 1px 2px rgba(0,0,0,0.5)';
             }
 
+            // Double-click to edit hex
+            label.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                if (box.querySelector('.harmony-hex-input')) return;
+
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'harmony-hex-input';
+                input.value = hex;
+                input.style.color = textColor;
+                input.style.borderColor = textColor;
+
+                const commit = () => {
+                    const val = input.value.trim();
+                    if (/^#([0-9A-F]{3}|[0-9A-F]{6}|[0-9A-F]{8})$/i.test(val)) {
+                        const newColor = HSLAColor.fromHex(val);
+                        if (newColor) {
+                            thumb.h = newColor.hue;
+                            thumb.s = newColor.saturation;
+                            thumb.l = newColor.lightness;
+                            thumb.a = newColor.alpha;
+                            if (this.colorWheel) {
+                                this.colorWheel.updateHarmonyThumbFromPreview(thumb);
+                            }
+                        }
+                    }
+                    label.remove();
+                    input.remove();
+                    this.updateHarmonyUI(harmonyData);
+                };
+
+                input.addEventListener('blur', commit);
+                input.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Enter') commit();
+                    if (ev.key === 'Escape') {
+                        input.remove();
+                        label.style.display = '';
+                    }
+                });
+
+                label.style.display = 'none';
+                box.appendChild(input);
+                input.focus();
+                input.select();
+            });
+
+            // Tooltip on hover with degree position
+            let tooltipTimer = null;
+            box.addEventListener('mouseenter', () => {
+                tooltipTimer = setTimeout(() => {
+                    const deg = Math.round(thumb.h);
+                    const sat = Math.round(thumb.s);
+                    const tip = document.createElement('div');
+                    tip.className = 'harmony-preview-tooltip';
+                    tip.innerHTML = `<span>${hex}</span> <span style="opacity:0.6">${deg}\u00b0 ${sat}%</span>`;
+                    tip.style.cssText = `position:fixed;z-index:100001;background:rgba(15,15,20,0.92);color:#fff;padding:4px 8px;border-radius:4px;font-size:10px;font-family:monospace;pointer-events:none;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.3)`;
+                    document.body.appendChild(tip);
+                    const r = box.getBoundingClientRect();
+                    tip.style.left = `${r.left + r.width/2 - tip.offsetWidth/2}px`;
+                    tip.style.top = `${r.top - tip.offsetHeight - 4}px`;
+                    box._harmonyTip = tip;
+                }, 500);
+            });
+            box.addEventListener('mouseleave', () => {
+                clearTimeout(tooltipTimer);
+                if (box._harmonyTip) {
+                    box._harmonyTip.remove();
+                    box._harmonyTip = null;
+                }
+            });
+
+            if (thumb.isBase) {
+                box.classList.add('base-box');
+            }
+
+            box.appendChild(label);
             harmonyBox.appendChild(box);
         });
     }

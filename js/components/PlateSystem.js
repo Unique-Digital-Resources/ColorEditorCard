@@ -136,6 +136,17 @@ export default class PlateSystem {
         return this.plates.find(p => p.id === this.activePlateId);
     }
 
+    getSwatchBorderColors(h, s, l) {
+        const lum = (0.299 * (s/100) * 255 + 0.587 * (l/100) * 255 + 0.114 * (l/100) * 255);
+        const isLight = l > 55;
+        if (isLight) {
+            return { hover: '#4338ca', focus: '#b45309', selected: '#047857' };
+        }
+        return { hover: '#a5b4fc', focus: '#fcd34d', selected: '#6ee7b7' };
+    }
+
+
+
     render() {
         this.container.className = 'plate-system';
         this.container.innerHTML = `
@@ -275,9 +286,16 @@ export default class PlateSystem {
             const isSelected = this.selectedSwatchIndex === index && this.selectedSwatchType === 'color';
             swatch.className = `plate-swatch ${isSelected ? 'selected' : ''}`;
             swatch.draggable = true;
+            swatch.tabIndex = -1;
             swatch.dataset.index = index;
             swatch.dataset.type = 'color';
             swatch.style.backgroundColor = color.toCss();
+
+            // Contrast border colors
+            const bColors = this.getSwatchBorderColors(color.hue, color.saturation, color.lightness);
+            swatch.style.setProperty('--swatch-hover', bColors.hover);
+            swatch.style.setProperty('--swatch-focus', bColors.focus);
+            swatch.style.setProperty('--swatch-selected', bColors.selected);
 
             // Tooltip
             this.bindSwatchTooltip(swatch, 'color', color);
@@ -328,6 +346,7 @@ export default class PlateSystem {
             const isSelected = this.selectedSwatchIndex === index && this.selectedSwatchType === 'harmony';
             swatch.className = `plate-swatch harmony-swatch ${isSelected ? 'selected' : ''}`;
             swatch.draggable = true;
+            swatch.tabIndex = -1;
             swatch.dataset.index = index;
             swatch.dataset.type = 'harmony';
 
@@ -335,6 +354,10 @@ export default class PlateSystem {
             const baseThumb = harmony.thumbs.find(t => t.isBase);
             if (baseThumb) {
                 swatch.style.backgroundColor = `hsl(${baseThumb.h}, ${baseThumb.s}%, ${baseThumb.l}%)`;
+                const hbColors = this.getSwatchBorderColors(baseThumb.h, baseThumb.s, baseThumb.l);
+                swatch.style.setProperty('--swatch-hover', hbColors.hover);
+                swatch.style.setProperty('--swatch-focus', hbColors.focus);
+                swatch.style.setProperty('--swatch-selected', hbColors.selected);
             } else {
                 swatch.style.backgroundColor = '#e5e7eb';
             }
@@ -422,8 +445,16 @@ export default class PlateSystem {
     addColor(color) {
         const plate = this.getActivePlate();
         if (plate) {
-            plate.colors.push(new HSLAColor(color.hue, color.saturation, color.lightness, color.alpha));
-            this.selectedSwatchIndex = plate.colors.length - 1;
+            const hex = color.toHex();
+            const existingIndex = plate.colors.findIndex(c => c.toHex() === hex);
+            if (existingIndex !== -1) {
+                const existing = plate.colors.splice(existingIndex, 1)[0];
+                plate.colors.unshift(existing);
+                this.selectedSwatchIndex = 0;
+            } else {
+                plate.colors.push(new HSLAColor(color.hue, color.saturation, color.lightness, color.alpha));
+                this.selectedSwatchIndex = plate.colors.length - 1;
+            }
             this.selectedSwatchType = 'color';
             this.renderContent();
             this.updateActionsState();
@@ -435,8 +466,25 @@ export default class PlateSystem {
         if (plate && this.colorCard) {
             const harmonyData = this.colorCard.getHarmonyData();
             if (harmonyData) {
-                plate.harmonies.push(harmonyData);
-                this.selectedSwatchIndex = plate.harmonies.length - 1;
+                const newHexes = harmonyData.thumbs.map(t => {
+                    const c = new HSLAColor(t.h, t.s, t.l, t.a || 1);
+                    return c.toHex();
+                }).sort().join(',');
+                const existingIndex = plate.harmonies.findIndex(h => {
+                    const hHexes = h.thumbs.map(t => {
+                        const c = new HSLAColor(t.h, t.s, t.l, t.a || 1);
+                        return c.toHex();
+                    }).sort().join(',');
+                    return hHexes === newHexes;
+                });
+                if (existingIndex !== -1) {
+                    const existing = plate.harmonies.splice(existingIndex, 1)[0];
+                    plate.harmonies.unshift(existing);
+                    this.selectedSwatchIndex = 0;
+                } else {
+                    plate.harmonies.push(harmonyData);
+                    this.selectedSwatchIndex = plate.harmonies.length - 1;
+                }
                 this.selectedSwatchType = 'harmony';
                 this.renderContent();
                 this.updateActionsState();

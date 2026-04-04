@@ -505,10 +505,41 @@ export default class CWCircle extends CWBase {
         return this.polarToCartesian(center, center, snappedDist, snappedAngleDeg);
     }
 
+    updateHarmonyThumbFromPreview(thumbData) {
+        // Update a thumb's position on the wheel when its color is changed from preview
+        const thumb = this.harmonyThumbs.find(t => t.h === undefined || t === thumbData);
+        // Find by matching current position or by index
+        const idx = this.harmonyThumbs.findIndex(t => 
+            t.isBase === thumbData.isBase && 
+            Math.abs(t.x - (thumbData.x || 0)) < 100
+        );
+        // Use the selected thumb or the base thumb
+        const target = this.getSelectedHarmonyThumb() || this.harmonyThumbs.find(t => t.isBase);
+        if (target) {
+            const center = this.getCenter();
+            const radius = this.getCircleRadius();
+            const angle = (thumbData.h - 90.0) * Math.PI / 180.0;
+            const dist = (thumbData.s / 100) * radius;
+            target.x = center + dist * Math.cos(angle);
+            target.y = center + dist * Math.sin(angle);
+            target.lightness = thumbData.l;
+            target.alpha = thumbData.a || 1;
+            this.renderHarmonyThumbs();
+            this.renderHarmonyLines();
+            this.notifyHarmonyChange();
+        }
+    }
+
     notifyHarmonyChange() {
         if (this.onharmonychange) {
+            // Sort so base thumb comes first
+            const sortedThumbs = [...this.harmonyThumbs].sort((a, b) => {
+                if (a.isBase) return -1;
+                if (b.isBase) return 1;
+                return 0;
+            });
             this.onharmonychange({
-                thumbs: this.harmonyThumbs.map(t => {
+                thumbs: sortedThumbs.map(t => {
                     const hsla = this.getThumbHSLA(t);
                     return { h: hsla.h, s: hsla.s, l: hsla.l, a: hsla.a, isBase: t.isBase };
                 }),
