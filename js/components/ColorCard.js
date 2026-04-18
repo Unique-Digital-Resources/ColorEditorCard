@@ -16,6 +16,8 @@ export default class ColorCard {
         this.harmonyMode = false;
 
         this.dom = {};
+        this.ruleSelect = null;
+        this.harmonyOptionsPopulated = false;
 
         this.init();
     }
@@ -43,16 +45,11 @@ export default class ColorCard {
             <div class="harmony-section hidden" id="${this.container.id}-harmony-section">
                 <div id="${this.container.id}-current-harmony-box" class="current-harmony-container"></div>
 
-                <div class="harmony-settings">
-                    <select id="${this.container.id}-harmony-rule-select">
-                        <option value="none">Manual</option>
-                        <option value="complementary">Comp</option>
-                        <option value="analogous">Analog</option>
-                        <option value="triadic">Triad</option>
-                        <option value="split-complementary">Split</option>
-                        <option value="tetradic">Tetrad</option>
-                    </select>
-                    <button id="${this.container.id}-btn-toggle-lines" class="ruler-btn btn-ruler" title="Ruler Lines Mode">
+         <div class="harmony-settings">
+                     <select id="${this.container.id}-harmony-rule-select">
+                         <!-- Options populated dynamically -->
+                     </select>
+                     <button id="${this.container.id}-btn-toggle-lines" class="ruler-btn btn-ruler" title="Ruler Lines Mode">
                         <span class="mdi mdi-ruler"></span>
                     </button>
                     <button id="${this.container.id}-btn-toggle-dots" class="ruler-btn btn-dots" title="Ruler Dots Mode">
@@ -155,9 +152,10 @@ export default class ColorCard {
     }
 
     bindHarmonyControls() {
-        const ruleSelect = this.container.querySelector(`#${this.container.id}-harmony-rule-select`);
-        if (ruleSelect) {
-            ruleSelect.addEventListener('change', (e) => {
+        this.ruleSelect = this.container.querySelector(`#${this.container.id}-harmony-rule-select`);
+        if (this.ruleSelect) {
+            this.populateHarmonyRuleSelect();
+            this.ruleSelect.addEventListener('change', (e) => {
                 if (this.colorWheel && this.harmonyMode) {
                     this.colorWheel.applyHarmonyRule(e.target.value);
                 }
@@ -201,6 +199,24 @@ export default class ColorCard {
                 }
             });
         }
+    }
+
+    /**
+     * Populate the harmony rule select dropdown dynamically from available rules.
+     * Users can add custom rules through colorWheel.registerCustomHarmonyRule().
+     */
+    populateHarmonyRuleSelect() {
+        if (!this.ruleSelect || !this.colorWheel) return;
+
+        this.ruleSelect.innerHTML = '';
+        const options = this.colorWheel.getHarmonyRuleOptions();
+
+        options.forEach(opt => {
+            const el = document.createElement('option');
+            el.value = opt.key;
+            el.textContent = opt.label;
+            this.ruleSelect.appendChild(el);
+        });
     }
 
     updateRulerButtons() {
@@ -277,6 +293,12 @@ export default class ColorCard {
         this.harmonyMode = true;
         this.dom.harmonySection.classList.remove('hidden');
 
+        // Populate rule select before activating so the initial value can be set
+        if (!this.harmonyOptionsPopulated) {
+            this.populateHarmonyRuleSelect();
+            this.harmonyOptionsPopulated = true;
+        }
+
         if (this.colorWheel) {
             this.colorWheel.activateHarmonyMode(this.color);
         }
@@ -290,6 +312,11 @@ export default class ColorCard {
 
         if (this.colorWheel) {
             this.colorWheel.deactivateHarmonyMode();
+        }
+
+        // Reset rule select to Manual for next activation
+        if (this.ruleSelect) {
+            this.ruleSelect.value = 'none';
         }
 
         this.updateUI(true);
@@ -326,6 +353,11 @@ export default class ColorCard {
     }
 
     updateHarmonyUI(harmonyData) {
+        // Sync rule select with current rule
+        if (this.ruleSelect && harmonyData.rule !== undefined) {
+            this.ruleSelect.value = harmonyData.rule;
+        }
+
         const harmonyBox = this.container.querySelector(`#${this.container.id}-current-harmony-box`);
         if (!harmonyBox) return;
 

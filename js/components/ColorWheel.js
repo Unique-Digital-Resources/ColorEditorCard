@@ -2,6 +2,7 @@ import CWTriangle from './CW-Triangle.js';
 import CWSquare from './CW-Square.js';
 import CWCircle from './CW-Circle.js';
 import HSLAColor from '../utils/HSLAColor.js';
+import RuleManager from '../harmony/RuleManager.js';
 
 /**
  * Facade that delegates to the correct wheel shape component.
@@ -17,6 +18,8 @@ export default class ColorWheel {
             ? new HSLAColor(options.value.hue, options.value.saturation, options.value.lightness, options.value.alpha)
             : new HSLAColor(0, 100, 50, 1);
         this._wheel = null;
+        // Persistent rule manager across wheel recreations
+        this.ruleManager = new RuleManager();
         this.init();
     }
 
@@ -30,12 +33,11 @@ export default class ColorWheel {
         this._destroyWheel();
         const opts = {
             value: this.currentColor,
-            // size is now resolved by CWBase via ResizeObserver;
-            // only pass as fallback hint
             size: this.options.size || null,
             disabled: this.options.disabled || false,
             onchange: this.options.onchange || null,
-            onharmonychange: this.options.onharmonychange || null
+            onharmonychange: this.options.onharmonychange || null,
+            ruleManager: this.ruleManager
         };
         switch (mode) {
             case 'WheelTriangle':
@@ -169,5 +171,16 @@ export default class ColorWheel {
         if (this._wheel && typeof this._wheel.loadHarmony === 'function') {
             this._wheel.loadHarmony(harmonyData);
         }
+    }
+
+    // --- Rule discovery for dynamic UI ---
+    getHarmonyRuleOptions() {
+        // Use the shared ruleManager from ColorWheel
+        return this.ruleManager.getAllRuleOptions();
+    }
+
+    // Register a custom rule at runtime
+    registerCustomHarmonyRule(customKey, ruleDef) {
+        this.ruleManager.registerCustomRule(customKey, ruleDef);
     }
 }

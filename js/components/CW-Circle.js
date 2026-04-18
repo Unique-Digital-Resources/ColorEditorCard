@@ -1,6 +1,6 @@
 import CWBase from './CWBase.js';
 import HSLAColor from '../utils/HSLAColor.js';
-import { getRuleAngles } from '../harmony/HarmonyRules.js';
+import RuleManager from '../harmony/RuleManager.js';
 
 export default class CWCircle extends CWBase {
     constructor(containerId, options = {}) {
@@ -20,6 +20,9 @@ export default class CWCircle extends CWBase {
         this._onHarmonyMouseUp = null;
         this._onHarmonyTouchMove = null;
         this._onHarmonyTouchEnd = null;
+
+        // Use shared RuleManager if provided (from ColorWheel), else create new
+        this.ruleManager = options.ruleManager || new RuleManager();
 
         this.init();
     }
@@ -452,25 +455,61 @@ export default class CWCircle extends CWBase {
                 });
             }
         } else {
-            const clamped = this.clampToCircle(x, y, center, center, radius);
-            thumb.x = clamped.x;
-            thumb.y = clamped.y;
+            // Calculate base thumb data
+            if (!baseThumb) return;
 
-            if (baseThumb) {
-                const dxBase = baseThumb.x - center;
-                const dyBase = baseThumb.y - center;
-                let baseAngle = Math.atan2(dyBase, dxBase) * 180 / Math.PI + 90;
-                if (baseAngle < 0) baseAngle += 360;
-                const baseDist = Math.sqrt(dxBase * dxBase + dyBase * dyBase);
+            const dxBase = baseThumb.x - center;
+            const dyBase = baseThumb.y - center;
+            let baseAngle = Math.atan2(dyBase, dxBase) * 180 / Math.PI + 90;
+            if (baseAngle < 0) baseAngle += 360;
+            const baseDist = Math.sqrt(dxBase * dxBase + dyBase * dyBase);
 
+            // Calculate proposed new thumb position
+            const clampedInput = this.clampToCircle(x, y, center, center, radius);
+            let newThumbX = clampedInput.x;
+            let newThumbY = clampedInput.y;
+
+            const dxThumb = newThumbX - center;
+            const dyThumb = newThumbY - center;
+            let thumbAngle = Math.atan2(dyThumb, dxThumb) * 180 / Math.PI + 90;
+            if (thumbAngle < 0) thumbAngle += 360;
+            const thumbDist = Math.sqrt(dxThumb * dxThumb + dyThumb * dyThumb);
+
+            // Store raw offset values before constraint
+            let angleOffset = thumbAngle - baseAngle;
+            let radiusOffset = thumbDist - baseDist;
+            thumb.angleOffset = angleOffset;
+            thumb.radiusOffset = radiusOffset;
+
+            // Apply rule-based constraint if a rule is active
+            if (this.currentHarmonyRule !== 'none') {
+                const nonBaseThumbs = this.harmonyThumbs.filter(t => !t.isBase);
+                const thumbIndex = nonBaseThumbs.findIndex(t => t.id === thumb.id);
+
+                const constrainedPos = this.ruleManager.constrainThumb(
+                    baseThumb,
+                    { x: newThumbX, y: newThumbY, angleOffset: thumb.angleOffset, radiusOffset: thumb.radiusOffset },
+                    center,
+                    center,
+                    nonBaseThumbs.length,
+                    thumbIndex
+                );
+
+                // constrainedPos is already {x, y}
+                thumb.x = constrainedPos.x;
+                thumb.y = constrainedPos.y;
+
+                // Update offsets to reflect constraint
                 const dxThumb = thumb.x - center;
                 const dyThumb = thumb.y - center;
-                let thumbAngle = Math.atan2(dyThumb, dxThumb) * 180 / Math.PI + 90;
-                if (thumbAngle < 0) thumbAngle += 360;
-                const thumbDist = Math.sqrt(dxThumb * dxThumb + dyThumb * dyThumb);
-
-                thumb.angleOffset = thumbAngle - baseAngle;
-                thumb.radiusOffset = thumbDist - baseDist;
+                let constrainedAngle = Math.atan2(dyThumb, dxThumb) * 180 / Math.PI + 90;
+                if (constrainedAngle < 0) constrainedAngle += 360;
+                const constrainedDist = Math.sqrt(dxThumb*dxThumb + dyThumb*dyThumb);
+                thumb.angleOffset = constrainedAngle - baseAngle;
+                thumb.radiusOffset = constrainedDist - baseDist;
+            } else {
+                thumb.x = newThumbX;
+                thumb.y = newThumbY;
             }
         }
 
@@ -543,50 +582,33 @@ export default class CWCircle extends CWBase {
                     const hsla = this.getThumbHSLA(t);
                     return { h: hsla.h, s: hsla.s, l: hsla.l, a: hsla.a, isBase: t.isBase };
                 }),
-                rulerEnabled: this.rulerEnabled
+                rulerEnabled: this.rulerEnabled,
+                rule: this.currentHarmonyRule
             });
         }
     }
 
     applyHarmonyRule(rule) {
         this.currentHarmonyRule = rule;
+        this.ruleManager.setCurrentRule(rule);
         const baseThumb = this.harmonyThumbs.find(t => t.isBase);
         if (!baseThumb) return;
 
-        const center = this.getCenter();
-        const dx = baseThumb.x - center;
-        const dy = baseThumb.y - center;
-        let baseAngle = Math.atan2(dy, dx) * 180 / Math.PI + 90;
-        if (baseAngle < 0) baseAngle += 360;
-        const baseDist = Math.sqrt(dx * dx + dy * dy);
-
-        const targetAngles = [0, ...getRuleAngles(rule)];
-
-        if (rule === 'none') return;
-
-        this.harmonyThumbs = this.harmonyThumbs.filter(t => t.isBase);
-
-        const neededCount = targetAngles.length - 1;
-        for (let i = 0; i < neededCount; i++) {
-            this.harmonyThumbs.push({
-                id: this.uid(), x: baseThumb.x, y: baseThumb.y,
-                isBase: false, angleOffset: 0, radiusOffset: 0,
-                lightness: 50,
-                alpha: 1
-            });
+        if (rule === 'none') {
+            this.renderHarmonyThumbs();
+            this.renderHarmonyLines();
+            this.notifyHarmonyChange();
+            return;
         }
 
-        const nonBaseThumbs = this.harmonyThumbs.filter(t => !t.isBase);
-        nonBaseThumbs.forEach((thumb, index) => {
-            if (index < neededCount) {
-                thumb.angleOffset = targetAngles[index + 1];
-                thumb.radiusOffset = 0;
-                const targetAngle = baseAngle + thumb.angleOffset;
-                const targetPos = this.polarToCartesian(center, center, baseDist, targetAngle);
-                thumb.x = targetPos.x;
-                thumb.y = targetPos.y;
-            }
-        });
+        const center = this.getCenter();
+        this.harmonyThumbs = this.ruleManager.applyRuleToThumbs(baseThumb, center, center);
+
+        // Update selected thumb to the newly created base thumb
+        const newBase = this.harmonyThumbs.find(t => t.isBase);
+        if (newBase) {
+            this.selectedHarmonyThumbId = newBase.id;
+        }
 
         this.renderHarmonyThumbs();
         this.renderHarmonyLines();
@@ -623,12 +645,17 @@ export default class CWCircle extends CWBase {
     addNewHarmonyThumb() {
         if (this.currentHarmonyRule !== 'none') {
             this.currentHarmonyRule = 'none';
+            this.ruleManager.setCurrentRule('none');
         }
         const baseThumb = this.harmonyThumbs.find(t => t.isBase);
         if (!baseThumb) return;
         this.harmonyThumbs.push({
-            id: this.uid(), x: baseThumb.x + 20, y: baseThumb.y,
-            isBase: false, angleOffset: 0, radiusOffset: 0,
+            id: this.uid(),
+            x: baseThumb.x + 20,
+            y: baseThumb.y,
+            isBase: false,
+            angleOffset: 0,
+            radiusOffset: 0,
             lightness: 50,
             alpha: 1
         });
@@ -710,6 +737,7 @@ export default class CWCircle extends CWBase {
             alpha: t.a != null ? t.a : 1
         }));
         this.currentHarmonyRule = harmonyData.rule || 'none';
+        this.ruleManager.setCurrentRule(this.currentHarmonyRule);
         this.rulerEnabled = harmonyData.rulerEnabled || false;
         this.rulerMode = harmonyData.rulerMode || 'lines';
 
